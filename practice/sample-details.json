@@ -1,0 +1,11 @@
+{
+  "entries": [
+    { "name": "test_name", "value": "Asha Rao" },
+    { "name": "test_email", "value": "asha@example.com" },
+    { "name": "test_mobile", "value": "9876543210" },
+    { "name": "test_intl_phone", "value": "+91 9876543210" },
+    { "name": "test_dob", "value": "05/09/2001" },
+    { "name": "test_gender", "value": "Male" },
+    { "name": "test_address", "value": "12 Lake Road\nGuwahati\n781039" }
+  ]
+}

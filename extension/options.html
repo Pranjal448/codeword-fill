@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Codeword Fill</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="options.css">
+<body>
+<header>
+  <h1>Codeword Fill</h1>
+  <p>In any form, type <code class="trig"></code> and part of a codeword. Choose with <kbd>↑</kbd> <kbd>↓</kbd>, fill with <kbd>Enter</kbd>, cancel with <kbd>Esc</kbd>.</p>
+</header>
+
+<section class="settings">
+  <label>Trigger
+    <input id="trigger" maxlength="10" spellcheck="false" autocomplete="off">
+  </label>
+  <label>Try it here (uses saved codewords)
+    <input id="try" autocomplete="off">
+  </label>
+  <p id="triggerError" class="error" role="alert"></p>
+</section>
+
+<section>
+  <div class="bar">
+    <h2>My codewords</h2>
+    <input id="filter" type="search" placeholder="Search" aria-label="Search codewords">
+    <button id="add" class="main">Add codeword</button>
+  </div>
+  <p class="hint">Rename them however you like. Ones without a value stay hidden in forms.</p>
+  <div id="rows"></div>
+</section>
+
+<section>
+  <h2>Sites to leave alone</h2>
+  <p class="hint">One per line, for example <code>notion.so</code>.</p>
+  <textarea id="offSites" rows="3" aria-label="Sites to leave alone" spellcheck="false"></textarea>
+</section>
+
+<section>
+  <h2>Backup</h2>
+  <p class="hint">The backup is a readable file with all your details. Keep it somewhere private.</p>
+  <button id="export">Save backup</button>
+  <button id="import">Restore backup</button>
+  <input id="file" type="file" accept=".json,application/json" hidden>
+</section>
+
+<section>
+  <h2>Where your details are stored</h2>
+  <p class="hint">Only on this computer, in this file inside your Firefox profile folder:</p>
+  <p><code id="path"></code></p>
+  <p class="hint">To find the profile folder, open <code>about:support</code> and look for Profile Directory. The file is not encrypted: anyone who can use your computer account can read it. Do not save passwords, card numbers or PINs here.</p>
+</section>
+
+<div class="savebar">
+  <span id="status" role="status"></span>
+  <button id="save" class="main" disabled>Save</button>
+</div>
+<script src="defaults.js"></script>
+<script src="options.js"></script>
+<script src="content.js"></script>
+</body>
+</html>

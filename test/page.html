@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Test form</title>
+<body style="font:16px sans-serif;padding:20px">
+<form id="form" onsubmit="return false">
+<p><input id="text"> <input id="email" type="email"> <input id="short" type="tel" maxlength="10">
+<p><input id="digits"> <input id="number" type="number"> <input id="date" type="date"> <input id="pw" type="password">
+<p><select id="gender"><option>-- Select --</option><option value="F">Female</option><option value="M">Male</option></select>
+<p><textarea id="area"></textarea> <div id="rich" contenteditable style="border:1px solid;min-height:30px"></div>
+<p><iframe id="frame" srcdoc="<input id=inner>" height="60"></iframe> <span id="shadow"></span>
+</form>
+<dialog id="dlg"><input id="indialog"></dialog>
+<script nonce="t">
+window.keysSeen = []; window.changes = []; window.submits = 0;
+document.addEventListener('keydown', e => keysSeen.push(e.key), true);
+document.addEventListener('keyup', e => keysSeen.push('up:' + e.key), true);
+document.addEventListener('change', e => changes.push(e.target.id));
+document.getElementById('form').addEventListener('submit', () => submits++);
+const digits = document.getElementById('digits');
+digits.addEventListener('keypress', e => { if (!/\d/.test(e.key)) e.preventDefault(); });
+digits.addEventListener('input', () => { digits.value = digits.value.replace(/\D/g, ''); });
+document.getElementById('shadow').attachShadow({ mode: 'open' }).innerHTML = '<input id="deep">';
+</script>

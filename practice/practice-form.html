@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Codeword Fill practice form</title>
+<style>
+:root { color-scheme: light dark; --bg: light-dark(#f5f7f6, #181c1d); --card: light-dark(#fff, #22272a); --fg: light-dark(#1b2422, #eef2f1); --dim: light-dark(#5d6a67, #a5b1ae); --line: light-dark(#cdd6d3, #434d50); --good: light-dark(#1f6f5c, #7fd0b8); --bad: light-dark(#b3261e, #ff9a90); }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 960px; padding: 32px 20px 80px; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
+h1 { font-size: 26px; margin: 0; }
+h2 { font-size: 18px; margin: 32px 0 8px; }
+p { margin: 4px 0; }
+.dim { color: var(--dim); }
+code { font-family: monospace; }
+.top { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line); margin-top: 16px; }
+.row { display: grid; grid-template-columns: 1fr 260px 200px; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.field input, .field select, .field textarea, .rich { width: 100%; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; }
+.rich { min-height: 38px; }
+iframe { width: 100%; height: 44px; border: 0; }
+button { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+.result { overflow-wrap: anywhere; color: var(--dim); }
+.good { color: var(--good); font-weight: 600; }
+.bad, .siteError { color: var(--bad); }
+.siteError { font-size: 13px; }
+@media (max-width: 720px) { .row { grid-template-columns: 1fr; gap: 6px; } }
+</style>
+<body>
+<h1>Codeword Fill practice form</h1>
+<p>First restore <code>sample-details.json</code> from the Codeword Fill settings page (Backup, then Restore backup), then press Save. It adds made-up details whose codewords all start with <code>test_</code>.</p>
+<p>Then click each field, type the codeword shown next to it and press Enter. If you changed your trigger, use yours instead of <code>--/</code>.</p>
+<p id="fileHint" class="bad" hidden>Codeword Fill cannot run on a page opened as a file. Start it with the command in README.md and open http://localhost:8765/practice-form.html.</p>
+<div class="top"><strong id="score" role="status"></strong><button id="reset" type="button">Start again</button></div>
+<form id="form" autocomplete="off"></form>
+<script>
+document.getElementById('fileHint').hidden = location.protocol !== 'file:';
+const digitsOnly = /[^0-9]/;
+const block = (type, bad) => (el) => el.addEventListener(type, (e) => {
+  const ch = type === 'beforeinput' ? e.data : e.key;
+  if (ch && (type === 'beforeinput' || ch.length === 1) && bad.test(ch)) e.preventDefault();
+});
+const rewrite = (fn) => (el) => el.addEventListener('input', () => {
+  const next = fn(el.value);
+  if (next !== el.value) el.value = next;
+});
+
+const GROUPS = [
+  ['Fields that refuse special characters', [
+    { id: 'press', title: 'Digits only, blocked on key press', code: 'mobile', want: '9876543210', setup: block('keypress', digitsOnly) },
+    { id: 'down', title: 'Digits only, blocked on key down', code: 'mobile', want: '9876543210', setup: block('keydown', digitsOnly) },
+    { id: 'before', title: 'Digits only, blocked before input', code: 'mobile', want: '9876543210', setup: block('beforeinput', digitsOnly) },
+    { id: 'strip', title: 'Removes special characters after you type', code: 'mobile', want: '9876543210', setup: rewrite((v) => v.replace(/\D/g, '')) },
+    { id: 'wipe', title: 'Empties the whole field on a special character', code: 'mobile', want: '9876543210', setup: rewrite((v) => (digitsOnly.test(v) ? '' : v)) },
+    { id: 'letters', title: 'Letters and spaces only', code: 'name', want: 'Asha Rao', setup: block('keypress', /[^A-Za-z ]/) },
+    { id: 'error', title: 'Shows an error for every special character', note: 'The error is expected to appear for the two dashes. The value should still be right.', code: 'mobile', want: '9876543210', setup: showError }
+  ]],
+  ['Fields with limits or formatting', [
+    { id: 'ten', title: 'At most 10 characters', code: 'mobile', want: '9876543210', attrs: { type: 'tel', maxlength: 10 } },
+    { id: 'cut', title: 'Saved value is too long', note: 'It gets cut short, and Codeword Fill should warn you.', code: 'intl_phone', want: '+91 987654', attrs: { type: 'tel', maxlength: 10 } },
+    { id: 'mask', title: 'Adds its own spacing', code: 'mobile', want: '98765 43210', setup: rewrite((v) => v.replace(/\D/g, '').replace(/^(\d{5})(?=\d)/, '$1 ')) },
+    { id: 'upper', title: 'Forces capital letters', code: 'name', want: 'ASHA RAO', setup: rewrite((v) => v.toUpperCase()) },
+    { id: 'nopaste', title: 'Pasting is blocked', code: 'name', want: 'Asha Rao', setup: (el) => el.addEventListener('paste', (e) => e.preventDefault()) }
+  ]],
+  ['Different kinds of field', [
+    { id: 'text', title: 'Plain text', code: 'name', want: 'Asha Rao' },
+    { id: 'email', title: 'Email', code: 'email', want: 'asha@example.com', attrs: { type: 'email' } },
+    { id: 'number', title: 'Number', code: 'mobile', want: '9876543210', attrs: { type: 'number' } },
+    { id: 'date', title: 'Date picker', note: 'Saved as 05/09/2001, which means 5 September.', code: 'dob', want: '2001-09-05', attrs: { type: 'date' } },
+    { id: 'list', title: 'Dropdown', note: 'Reach it with Tab so the list stays closed, then type.', code: 'gender', want: 'M', tag: 'select' },
+    { id: 'line', title: 'Address on one line', code: 'address', want: '12 Lake Road, Guwahati, 781039' },
+    { id: 'area', title: 'Address on several lines', code: 'address', want: '12 Lake Road\nGuwahati\n781039', tag: 'textarea' },
+    { id: 'rich', title: 'Rich text editor', code: 'name', want: 'Asha Rao', tag: 'rich' },
+    { id: 'framed', title: 'Field inside an embedded page', code: 'name', want: 'Asha Rao', tag: 'iframe' },
+    { id: 'password', title: 'Password', note: 'The popup should not open. Your typing should stay as it is.', code: 'name', want: '--/test_name', attrs: { type: 'password' } }
+  ]]
+];
+
+function showError(el) {
+  const message = document.createElement('div');
+  message.className = 'siteError';
+  el.after(message);
+  let count = 0;
+  el.addEventListener('keydown', (e) => {
+    if (e.key.length !== 1 || !digitsOnly.test(e.key)) return;
+    e.preventDefault();
+    message.textContent = `Special characters are not allowed (shown ${++count} times)`;
+  });
+}
+
+const make = (tag, className, text) => {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text) el.textContent = text;
+  return el;
+};
+const all = GROUPS.flatMap(([, items]) => items);
+let submitted = 0;
+
+function score() {
+  const done = all.filter((t) => t.ok).length;
+  document.getElementById('score').textContent = `${done} of ${all.length} working` +
+    (submitted ? '. Problem: Enter submitted the form.' : '');
+}
+
+function judge(t, value, left) {
+  t.ok = value === t.want;
+  t.result.className = 'result' + (t.ok ? ' good' : left && value ? ' bad' : '');
+  t.result.textContent = t.ok ? 'Works' : left && value ? `Not as expected: ${value}` : 'Not tried yet';
+  score();
+}
+
+function build(t) {
+  const row = make('div', 'row');
+  row.dataset.field = t.id;
+  row.dataset.code = t.code;
+  const about = make('div');
+  about.append(make('strong', '', t.title));
+  const type = make('p', 'dim', 'Type ');
+  type.append(make('code', '', `--/test_${t.code}`));
+  about.append(type);
+  if (t.note) about.append(make('p', 'dim', t.note));
+  const cell = make('div', 'field');
+  t.result = make('div', 'result', 'Not tried yet');
+  row.append(about, cell, t.result);
+
+  const tag = t.tag || 'input';
+  const el = make(tag === 'rich' ? 'div' : tag, tag === 'rich' ? 'rich' : '');
+  el.id = t.id;
+  el.setAttribute('aria-label', t.title);
+  for (const [k, v] of Object.entries(t.attrs || {})) el.setAttribute(k, v);
+  if (tag === 'rich') el.contentEditable = 'true';
+  if (tag === 'select') el.append(new Option('-- Select --', ''), new Option('Female', 'F'), new Option('Male', 'M'), new Option('Other', 'O'));
+  cell.append(el);
+  if (t.setup) t.setup(el);
+
+  const read = () => (tag === 'rich' ? el.innerText.replace(/\u00a0/g, ' ').trim() : el.value);
+  if (tag === 'iframe') {
+    el.srcdoc = '<style>:root{color-scheme:light dark}body{margin:0}input{width:100%;box-sizing:border-box;font:15px system-ui;padding:7px 10px}</style><input id="inner" aria-label="Name">';
+    el.addEventListener('load', () => {
+      const inner = el.contentDocument.getElementById('inner');
+      inner.addEventListener('input', () => judge(t, inner.value, false));
+      inner.addEventListener('blur', () => judge(t, inner.value, true));
+    });
+  } else {
+    for (const type of ['input', 'change']) el.addEventListener(type, () => judge(t, read(), false));
+    el.addEventListener('blur', () => judge(t, read(), true));
+  }
+  return row;
+}
+
+const form = document.getElementById('form');
+for (const [title, items] of GROUPS) form.append(make('h2', '', title), ...items.map(build));
+form.addEventListener('submit', (e) => { e.preventDefault(); submitted++; score(); });
+form.append(make('p', 'dim'), make('button', '', 'Submit (does nothing)'));
+document.getElementById('reset').addEventListener('click', () => location.reload());
+score();
+</script>
+</body>
+</html>
